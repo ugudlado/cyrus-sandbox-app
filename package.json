@@ -7,9 +7,15 @@
 	"main": "src/server.js",
 	"scripts": {
 		"start": "node src/server.js",
-		"test": "node --test"
+		"test": "node --test",
+		"lint": "eslint ."
 	},
 	"engines": {
-		"node": ">=20"
+		"node": "^20.19.0 || ^22.13.0 || >=24"
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"eslint": "^10.17.0",
+		"globals": "^17.15.1"
 	}
 }
