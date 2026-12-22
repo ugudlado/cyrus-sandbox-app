@@ -14,6 +14,8 @@ npm run lint     # eslint .; run npm install first (npm ci also works, package-l
 npm start        # node src/server.js; PORT defaults to 3000
 ```
 
+To run one test, filter by name: `npm test -- --test-name-pattern="GET /ping"` (the pattern is a regex matched against the test name). To run a single file, pass its path: `npm test -- test/app.test.js`.
+
 There is no CI on purpose, so run `npm test` and `npm run lint` before finishing.
 
 ## Layout
