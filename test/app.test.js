@@ -40,6 +40,12 @@ test("GET /ping returns pong", async () => {
 	assert.deepEqual(await res.json(), { pong: true });
 });
 
+test("GET /ping responds with JSON content-type", async () => {
+	const res = await fetch(`${base}/ping`);
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("content-type"), "application/json");
+});
+
 test("GET /hello returns world", async () => {
 	const res = await fetch(`${base}/hello`);
 	assert.equal(res.status, 200);
