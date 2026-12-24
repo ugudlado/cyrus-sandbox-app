@@ -26,6 +26,11 @@ export function handle(req, res) {
 		res.end(JSON.stringify({ version: "0.1.2" }));
 		return;
 	}
+	if (req.method === "GET" && req.url === "/time") {
+		res.writeHead(200, { "content-type": "application/json" });
+		res.end(JSON.stringify({ time: new Date().toISOString() }));
+		return;
+	}
 	res.writeHead(404, { "content-type": "application/json" });
 	res.end(JSON.stringify({ error: "not found" }));
 }
