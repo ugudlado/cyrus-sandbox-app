@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { createServer } from "../src/app.js";
 
@@ -48,8 +49,12 @@ test("GET /hello returns world", async () => {
 
 test("GET /version returns the version", async () => {
 	const res = await fetch(`${base}/version`);
+	const { name, version } = JSON.parse(
+		readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+	);
 	assert.equal(res.status, 200);
-	assert.deepEqual(await res.json(), { version: "0.1.2" });
+	assert.equal(res.headers.get("content-type"), "application/json");
+	assert.deepEqual(await res.json(), { name, version });
 });
 
 test("unknown path returns 404", async () => {

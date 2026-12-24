@@ -1,4 +1,9 @@
+import { readFileSync } from "node:fs";
 import http from "node:http";
+
+const { name, version } = JSON.parse(
+	readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+);
 
 export function handle(req, res) {
 	if (req.method === "GET" && req.url === "/") {
@@ -23,7 +28,7 @@ export function handle(req, res) {
 	}
 	if (req.method === "GET" && req.url === "/version") {
 		res.writeHead(200, { "content-type": "application/json" });
-		res.end(JSON.stringify({ version: "0.1.2" }));
+		res.end(JSON.stringify({ name, version }));
 		return;
 	}
 	res.writeHead(404, { "content-type": "application/json" });
