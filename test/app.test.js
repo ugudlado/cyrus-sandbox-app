@@ -52,6 +52,19 @@ test("GET /version returns the version", async () => {
 	assert.deepEqual(await res.json(), { version: "0.1.2" });
 });
 
+test("GET /time returns the current UTC time", async () => {
+	const start = Date.now();
+	const res = await fetch(`${base}/time`);
+	const end = Date.now();
+	assert.equal(res.status, 200);
+	assert.match(res.headers.get("content-type"), /application\/json/);
+	const body = await res.json();
+	assert.deepEqual(Object.keys(body), ["time"]);
+	assert.equal(new Date(body.time).toISOString(), body.time);
+	const t = Date.parse(body.time);
+	assert.ok(start <= t && t <= end);
+});
+
 test("unknown path returns 404", async () => {
 	const res = await fetch(`${base}/nope`);
 	assert.equal(res.status, 404);
