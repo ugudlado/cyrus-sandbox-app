@@ -8,4 +8,6 @@ npm run lint # ESLint, check only (run npm install first)
 npm start    # PORT=3000 by default
 ```
 
+Endpoints: GET `/`, GET `/health`, GET `/ping`, GET `/hello`, GET `/version`.
+
 There is no CI on purpose: tests run locally and in Cyrus worktrees.
