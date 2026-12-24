@@ -25,6 +25,7 @@ test("GET / returns the app name", async () => {
 test("GET /health returns ok", async () => {
 	const res = await fetch(`${base}/health`);
 	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("content-type"), "application/json");
 	assert.equal((await res.json()).status, "ok");
 });
 
