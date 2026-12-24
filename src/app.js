@@ -1,6 +1,7 @@
 import http from "node:http";
 import { createRequire } from "node:module";
 
+// Read the version from package.json once at load, so /version can't drift from the package.
 const { version } = createRequire(import.meta.url)("../package.json");
 
 export function handle(req, res) {
