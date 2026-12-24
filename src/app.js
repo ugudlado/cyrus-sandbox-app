@@ -16,9 +16,14 @@ export function handle(req, res) {
 		res.end(JSON.stringify({ pong: true }));
 		return;
 	}
-	if (req.method === "GET" && req.url === "/hello") {
+	// Only /hello accepts a query string; other routes match the raw URL.
+	const q = req.url.indexOf("?");
+	const path = q === -1 ? req.url : req.url.slice(0, q);
+	if (req.method === "GET" && path === "/hello") {
+		const query = q === -1 ? "" : req.url.slice(q + 1);
+		const name = (new URLSearchParams(query).get("name") ?? "").trim() || "world";
 		res.writeHead(200, { "content-type": "application/json" });
-		res.end(JSON.stringify({ hello: "world" }));
+		res.end(JSON.stringify({ hello: name }));
 		return;
 	}
 	if (req.method === "GET" && req.url === "/version") {
