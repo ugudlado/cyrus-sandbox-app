@@ -46,6 +46,31 @@ test("GET /hello returns world", async () => {
 	assert.deepEqual(await res.json(), { hello: "world" });
 });
 
+test("GET /hello?name=Ada greets Ada", async () => {
+	const res = await fetch(`${base}/hello?name=Ada`);
+	assert.equal(res.status, 200);
+	assert.deepEqual(await res.json(), { hello: "Ada" });
+});
+
+test("GET /hello with an empty or blank name returns world", async () => {
+	for (const suffix of ["?name=", "?name=%20"]) {
+		const res = await fetch(`${base}/hello${suffix}`);
+		assert.equal(res.status, 200);
+		assert.deepEqual(await res.json(), { hello: "world" });
+	}
+});
+
+test("GET /hello?name= decodes percent-encoding", async () => {
+	const res = await fetch(`${base}/hello?name=Ada%20Lovelace`);
+	assert.equal(res.status, 200);
+	assert.deepEqual(await res.json(), { hello: "Ada Lovelace" });
+});
+
+test("a query string on other routes still returns 404", async () => {
+	const res = await fetch(`${base}/ping?name=Ada`);
+	assert.equal(res.status, 404);
+});
+
 test("GET /version returns the version", async () => {
 	const res = await fetch(`${base}/version`);
 	assert.equal(res.status, 200);
