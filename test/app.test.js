@@ -56,3 +56,45 @@ test("unknown path returns 404", async () => {
 	const res = await fetch(`${base}/nope`);
 	assert.equal(res.status, 404);
 });
+
+test("GET /echo returns the msg query parameter", async () => {
+	const res = await fetch(`${base}/echo?msg=hi`);
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("content-type"), "application/json");
+	assert.deepEqual(await res.json(), { msg: "hi" });
+});
+
+test("GET /echo decodes the msg value", async () => {
+	const res = await fetch(`${base}/echo?msg=hello%20world`);
+	assert.equal(res.status, 200);
+	assert.deepEqual(await res.json(), { msg: "hello world" });
+});
+
+test("GET /echo without msg returns 400", async () => {
+	const res = await fetch(`${base}/echo`);
+	assert.equal(res.status, 400);
+	assert.equal(res.headers.get("content-type"), "application/json");
+	assert.deepEqual(await res.json(), { error: "msg is required" });
+});
+
+test("GET /echo with other params but no msg returns 400", async () => {
+	const res = await fetch(`${base}/echo?other=1`);
+	assert.equal(res.status, 400);
+	assert.deepEqual(await res.json(), { error: "msg is required" });
+});
+
+test("GET /echo with repeated msg returns the first", async () => {
+	const res = await fetch(`${base}/echo?msg=a&msg=b`);
+	assert.equal(res.status, 200);
+	assert.deepEqual(await res.json(), { msg: "a" });
+});
+
+test("GET /echo with a bad percent sequence does not crash", async () => {
+	const res = await fetch(`${base}/echo?msg=%E0%A4%A`);
+	assert.equal(res.status, 200);
+});
+
+test("query string does not change matching of existing routes", async () => {
+	const res = await fetch(`${base}/health?x=1`);
+	assert.equal(res.status, 404);
+});
