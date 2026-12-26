@@ -30,8 +30,9 @@ export function handle(req, res) {
 	// Parse only after this guard: a target starting with "/" cannot make new URL throw.
 	if (req.method === "GET" && (req.url === "/time" || req.url.startsWith("/time?"))) {
 		const zone = new URL(req.url, "http://localhost").searchParams.get("zone") ?? "UTC";
-		// isValidZone is stricter than setZone, which also takes "local", "system" and offsets.
-		const dt = IANAZone.isValidZone(zone) ? DateTime.now().setZone(zone) : null;
+		// isValidZone is stricter than setZone ("local", "system"), but Node's Intl accepts
+		// offsets like "+02:00" too, so reject a leading sign explicitly.
+		const dt = IANAZone.isValidZone(zone) && !/^[+-]/.test(zone) ? DateTime.now().setZone(zone) : null;
 		if (!dt?.isValid) {
 			res.writeHead(400, { "content-type": "application/json" });
 			res.end(JSON.stringify({ error: "unknown zone" }));
