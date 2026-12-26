@@ -73,7 +73,7 @@ test("GET /time?zone=Europe/Paris answers in that zone", async () => {
 });
 
 test("GET /time with an unknown zone returns 400", async () => {
-	for (const zone of ["Nope/Zone", "", "local", "%2B02:00", "-05:30"]) {
+	for (const zone of ["Nope/Zone", "", "local", "%2B02:00", "-05:30", "%E2%88%9202:00", "%E2%88%920200"]) {
 		const res = await fetch(`${base}/time?zone=${zone}`);
 		assert.equal(res.status, 400, zone);
 		assert.deepEqual(await res.json(), { error: "unknown zone" });

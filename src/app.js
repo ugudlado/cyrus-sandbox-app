@@ -31,8 +31,8 @@ export function handle(req, res) {
 	if (req.method === "GET" && (req.url === "/time" || req.url.startsWith("/time?"))) {
 		const zone = new URL(req.url, "http://localhost").searchParams.get("zone") ?? "UTC";
 		// isValidZone is stricter than setZone ("local", "system"), but Node's Intl accepts
-		// offsets like "+02:00" too, so reject a leading sign explicitly.
-		const dt = IANAZone.isValidZone(zone) && !/^[+-]/.test(zone) ? DateTime.now().setZone(zone) : null;
+		// offsets like "+02:00" (also with U+2212 minus) too, so reject a leading sign explicitly.
+		const dt = IANAZone.isValidZone(zone) && !/^[+\-\u2212]/.test(zone) ? DateTime.now().setZone(zone) : null;
 		if (!dt?.isValid) {
 			res.writeHead(400, { "content-type": "application/json" });
 			res.end(JSON.stringify({ error: "unknown zone" }));
