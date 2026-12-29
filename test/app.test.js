@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { createRequire } from "node:module";
 import { createServer } from "../src/app.js";
+
+const pkg = createRequire(import.meta.url)("../package.json");
 
 let server;
 let base;
@@ -78,7 +81,7 @@ test("GET /helloworld with a name returns 404", async () => {
 test("GET /version returns the version", async () => {
 	const res = await fetch(`${base}/version`);
 	assert.equal(res.status, 200);
-	assert.deepEqual(await res.json(), { version: "0.1.2" });
+	assert.deepEqual(await res.json(), { version: pkg.version });
 });
 
 test("unknown path returns 404", async () => {

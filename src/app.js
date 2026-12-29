@@ -1,4 +1,8 @@
 import http from "node:http";
+import { createRequire } from "node:module";
+
+// Read the version from package.json once at load, so /version can't drift from the package.
+const { version } = createRequire(import.meta.url)("../package.json");
 
 const MAX_NAME_LENGTH = 100;
 const MAX_TEXT_LENGTH = 1000;
@@ -33,7 +37,7 @@ export function handle(req, res) {
 	}
 	if (req.method === "GET" && path === "/version") {
 		res.writeHead(200, { "content-type": "application/json" });
-		res.end(JSON.stringify({ version: "0.1.2" }));
+		res.end(JSON.stringify({ version }));
 		return;
 	}
 	if (
