@@ -58,6 +58,11 @@ export function handle(req, res) {
 		res.end(JSON.stringify(body));
 		return;
 	}
+	if (req.method === "GET" && path === "/time") {
+		res.writeHead(200, { "content-type": "application/json" });
+		res.end(JSON.stringify({ time: new Date().toISOString() }));
+		return;
+	}
 	res.writeHead(404, { "content-type": "application/json" });
 	res.end(JSON.stringify({ error: "not found" }));
 }
