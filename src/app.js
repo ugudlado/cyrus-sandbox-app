@@ -59,7 +59,7 @@ export function handle(req, res) {
 		return;
 	}
 	if (req.method === "GET" && path === "/time") {
-		res.writeHead(200, { "content-type": "application/json" });
+		res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
 		res.end(JSON.stringify({ time: new Date().toISOString() }));
 		return;
 	}

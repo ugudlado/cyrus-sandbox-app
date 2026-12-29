@@ -116,6 +116,12 @@ test("GET /time returns the current UTC time", async () => {
 	assert.ok(start <= t && t <= end);
 });
 
+test("GET /time tells caches not to store it", async () => {
+	const res = await fetch(`${base}/time`);
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("cache-control"), "no-store");
+});
+
 test("unknown path returns 404 with a JSON error", async () => {
 	const res = await fetch(`${base}/nope`);
 	assert.equal(res.status, 404);
