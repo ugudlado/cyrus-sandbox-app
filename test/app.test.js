@@ -35,7 +35,19 @@ test("GET /health returns ok", async () => {
 test("GET /health includes ok: true", async () => {
 	const res = await fetch(`${base}/health`);
 	assert.equal(res.status, 200);
-	assert.deepEqual(await res.json(), { status: "ok", ok: true });
+	const { uptime, ...rest } = await res.json();
+	assert.deepEqual(rest, { status: "ok", ok: true });
+	assert.equal(typeof uptime, "number");
+});
+
+test("GET /health returns the uptime in whole seconds", async () => {
+	const before = Math.floor(process.uptime());
+	const res = await fetch(`${base}/health`);
+	const after = process.uptime();
+	assert.equal(res.status, 200);
+	const { uptime } = await res.json();
+	assert.equal(Number.isInteger(uptime), true);
+	assert.ok(before <= uptime && uptime <= after);
 });
 
 test("GET /ping returns pong", async () => {
