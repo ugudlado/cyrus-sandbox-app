@@ -103,6 +103,12 @@ test("GET /version returns the version", async () => {
 	assert.deepEqual(await res.json(), { version: pkg.version });
 });
 
+test("GET /version tells caches they may keep it for an hour", async () => {
+	const res = await fetch(`${base}/version`);
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("cache-control"), "max-age=3600");
+});
+
 test("GET /time returns the current UTC time", async () => {
 	const start = Date.now();
 	const res = await fetch(`${base}/time`);
