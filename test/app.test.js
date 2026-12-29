@@ -91,9 +91,11 @@ test("GET /version returns the version", async () => {
 	assert.deepEqual(await res.json(), { version: pkg.version });
 });
 
-test("unknown path returns 404", async () => {
+test("unknown path returns 404 with a JSON error", async () => {
 	const res = await fetch(`${base}/nope`);
 	assert.equal(res.status, 404);
+	assert.equal(res.headers.get("content-type"), "application/json");
+	assert.deepEqual(await res.json(), { error: "not found" });
 });
 
 test("a query string does not change which route answers", async () => {
