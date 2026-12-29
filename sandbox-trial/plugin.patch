@@ -1,5 +1,53 @@
+diff --git a/guest-entry.mjs b/guest-entry.mjs
+index 4fb3324..8f0358a 100644
+--- a/guest-entry.mjs
++++ b/guest-entry.mjs
+@@ -1,6 +1,6 @@
+ // Runs inside the bwrap `--unshare-net` sandbox as the single entrypoint.
+ // Bridges an ephemeral guest loopback port (127.0.0.1:<port>) to the host proxy Unix socket
+-// (`PI_BWRAP_PROXY_SOCK`), exports HTTP(S)_PROXY, and execs the requested command with inherited stdio.
++// (`PI_BWRAP_PROXY_SOCK`), exports HTTP(S)_PROXY, and runs the requested command, passing its output on.
+ 
+ import { spawn } from "node:child_process";
+ import net from "node:net";
+@@ -14,10 +14,19 @@ if (args.length === 0) {
+ 
+ const [cmd, ...cmdArgs] = args;
+ 
++/** What was written so far has left this process. */
++function flushed() {
++	return Promise.all([process.stdout, process.stderr].map((stream) => new Promise((done) => stream.write("", done))));
++}
++
+ function runChild(extraEnv) {
+ 	const env = { ...process.env, ...extraEnv };
+ 	delete env.PI_BWRAP_PROXY_SOCK;
+-	const child = spawn(cmd, cmdArgs, { stdio: "inherit", env });
++	// Its own pipes for what it writes: shared ones turn non-blocking once this process has used its proxy socket, and
++	// pi-env then stops at the first answer that fills them.
++	const child = spawn(cmd, cmdArgs, { stdio: ["inherit", "pipe", "pipe"], env });
++	child.stdout?.pipe(process.stdout);
++	child.stderr?.pipe(process.stderr);
+ 	const forward = (sig) => {
+ 		try {
+ 			child.kill(sig);
+@@ -30,7 +39,13 @@ function runChild(extraEnv) {
+ 	process.on("SIGHUP", () => forward("SIGHUP"));
+ 	return new Promise((resolve) => {
+ 		child.on("exit", (code, signal) => {
+-			resolve(code ?? (signal ? 128 : 1));
++			// The rest of its output, but no longer than this for something it left behind that keeps the pipes open.
++			const done = () => flushed().then(() => resolve(code ?? (signal ? 128 : 1)));
++			const limit = setTimeout(done, 2000);
++			child.once("close", () => {
++				clearTimeout(limit);
++				done();
++			});
+ 		});
+ 		child.on("error", (err) => {
+ 			process.stderr.write(`guest-entry: failed to spawn ${cmd}: ${err.message}\n`);
 diff --git a/proxy.ts b/proxy.ts
-index a99e027..5653742 100644
+index a99e027..f93ba8b 100644
 --- a/proxy.ts
 +++ b/proxy.ts
 @@ -41,7 +41,8 @@ export async function startSandboxProxy(runDir: string, policy: NetworkPolicy):
@@ -13,7 +61,7 @@ index a99e027..5653742 100644
  
  	const hostIps = hostInterfaceIps();
 diff --git a/sandboxes.ts b/sandboxes.ts
-index 71bb7a2..3e7d377 100644
+index 71bb7a2..1f1c42a 100644
 --- a/sandboxes.ts
 +++ b/sandboxes.ts
 @@ -88,6 +88,7 @@ export function buildBwrapArgs(
@@ -33,29 +81,3 @@ index 71bb7a2..3e7d377 100644
  
  	for (const mount of instance.spec.mounts) {
  		args.push(mount.writable ? "--bind" : "--ro-bind", mount.host, mount.guest);
-diff --git a/guest-entry.mjs b/guest-entry.mjs
-index 4fb3324..47e1d01 100644
---- a/guest-entry.mjs
-+++ b/guest-entry.mjs
-@@ -17,7 +17,11 @@ const [cmd, ...cmdArgs] = args;
- function runChild(extraEnv) {
- 	const env = { ...process.env, ...extraEnv };
- 	delete env.PI_BWRAP_PROXY_SOCK;
--	const child = spawn(cmd, cmdArgs, { stdio: "inherit", env });
-+	// Its own pipes for what it writes: shared ones turn non-blocking once this process has used its proxy socket, and
-+	// pi-env then stops at the first answer that fills them.
-+	const child = spawn(cmd, cmdArgs, { stdio: ["inherit", "pipe", "pipe"], env });
-+	child.stdout.pipe(process.stdout);
-+	child.stderr.pipe(process.stderr);
- 	const forward = (sig) => {
- 		try {
- 			child.kill(sig);
-@@ -29,7 +33,7 @@ function runChild(extraEnv) {
- 	process.on("SIGINT", () => forward("SIGINT"));
- 	process.on("SIGHUP", () => forward("SIGHUP"));
- 	return new Promise((resolve) => {
--		child.on("exit", (code, signal) => {
-+		child.on("close", (code, signal) => {
- 			resolve(code ?? (signal ? 128 : 1));
- 		});
- 		child.on("error", (err) => {
