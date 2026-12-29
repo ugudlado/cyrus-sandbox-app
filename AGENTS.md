@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repo. See `README.md` for the intr
 
 ## Overview
 
-A throwaway Node HTTP app used only to test a self-hosted Cyrus. Plain Node, ESM (`"type": "module"`), `engines.node` `^20.19.0 || ^22.13.0 || >=24`. Content is disposable: there are no real secrets and no deploy steps.
+A throwaway Node HTTP app used only to test Kittu. Plain Node, ESM (`"type": "module"`), `engines.node` `^20.19.0 || ^22.13.0 || >=24`. Content is disposable: there are no real secrets and no deploy steps.
 
 ## Commands
 
@@ -20,7 +20,7 @@ There is no CI on purpose, so run `npm test` and `npm run lint` before finishing
 
 ## Layout
 
-- `src/app.js`: `handle(req, res)` and `createServer()` (wraps `http.createServer(handle)`). `handle` is a flat chain of `if (req.method === "GET" && req.url === ...)` blocks for `/`, `/health`, `/ping`, `/hello` and `/version`. Anything else returns 404 `{"error":"not found"}`.
+- `src/app.js`: `handle(req, res)` and `createServer()` (wraps `http.createServer(handle)`). `handle` takes the path without its query string and is a flat chain of `if (req.method === "GET" && path === ...)` blocks for `/`, `/health`, `/ping`, `/hello`, `/version`, `/echo` and `/time`. Anything else returns 404 `{"error":"not found"}`.
 - `src/server.js`: entry point. Reads `PORT` and logs `listening on <port>`.
 - `test/app.test.js`: `node:test` and `node:assert/strict`. Starts a real server on port 0 in `before`, closes it in `after`, and calls it with `fetch`.
 - `eslint.config.js`: flat config with `js.configs.recommended` and node globals.
@@ -31,10 +31,10 @@ There is no CI on purpose, so run `npm test` and `npm run lint` before finishing
 - Tabs for indentation, double quotes, semicolons. This is observed from the code; ESLint does not enforce it.
 - Every response is JSON with a `content-type: application/json` header.
 - Add a new route as another `if` block in `handle`, before the 404 fallthrough.
-- A new or changed endpoint needs a test in `test/app.test.js` in the same change.
+- A new or changed endpoint needs a test in `test/app.test.js` in the same change, and a new one goes in the list in `README.md`.
 - Keep changes small: one focused change at a time.
 - Don't add dependencies without need; the tests use none.
 
 ## Gotchas
 
-- The version string is in three places: `package.json`, the `/version` handler in `src/app.js`, and the `/version` test in `test/app.test.js`. A version bump must update all three.
+- The version is only in `package.json` and its lock file: `/version` and its test read it from there.
