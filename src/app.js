@@ -1,6 +1,7 @@
 import http from "node:http";
 
 const MAX_NAME_LENGTH = 100;
+const MAX_TEXT_LENGTH = 1000;
 
 export function handle(req, res) {
 	if (req.method === "GET" && req.url === "/") {
@@ -32,6 +33,24 @@ export function handle(req, res) {
 	if (req.method === "GET" && req.url === "/version") {
 		res.writeHead(200, { "content-type": "application/json" });
 		res.end(JSON.stringify({ version: "0.1.2" }));
+		return;
+	}
+	if (
+		req.method === "GET" &&
+		(req.url === "/echo" || req.url.startsWith("/echo?"))
+	) {
+		const text = new URLSearchParams(req.url.slice("/echo".length)).get("text");
+		let status = 200;
+		let body = { echo: text };
+		if (text === null) {
+			status = 400;
+			body = { error: "text is required" };
+		} else if (text.length > MAX_TEXT_LENGTH) {
+			status = 400;
+			body = { error: `text must be at most ${MAX_TEXT_LENGTH} characters` };
+		}
+		res.writeHead(status, { "content-type": "application/json" });
+		res.end(JSON.stringify(body));
 		return;
 	}
 	res.writeHead(404, { "content-type": "application/json" });
