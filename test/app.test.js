@@ -57,6 +57,15 @@ test("unknown path returns 404", async () => {
 	assert.equal(res.status, 404);
 });
 
+test("a query string does not change which route answers", async () => {
+	for (const path of ["/", "/health", "/ping", "/hello", "/version"]) {
+		const res = await fetch(`${base}${path}?x=1`);
+		assert.equal(res.status, 200, path);
+	}
+	const res = await fetch(`${base}/nope?x=/health`);
+	assert.equal(res.status, 404);
+});
+
 test("GET /echo sends back the text", async () => {
 	const res = await fetch(`${base}/echo?text=hi`);
 	assert.equal(res.status, 200);
