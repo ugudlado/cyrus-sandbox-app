@@ -50,6 +50,12 @@ test("GET /health returns the uptime in whole seconds", async () => {
 	assert.ok(before <= uptime && uptime <= after);
 });
 
+test("GET /health tells caches not to store it", async () => {
+	const res = await fetch(`${base}/health`);
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("cache-control"), "no-store");
+});
+
 test("GET /ping returns pong", async () => {
 	const res = await fetch(`${base}/ping`);
 	assert.equal(res.status, 200);
