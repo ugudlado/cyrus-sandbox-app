@@ -15,7 +15,7 @@ export function handle(req, res) {
 		return;
 	}
 	if (req.method === "GET" && path === "/health") {
-		res.writeHead(200, { "content-type": "application/json" });
+		res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
 		res.end(JSON.stringify({ status: "ok", ok: true, uptime: Math.floor(process.uptime()) }));
 		return;
 	}
