@@ -1,0 +1,16 @@
+name: sandbox-trial
+on:
+  push:
+    branches: [sandbox-trial]
+permissions:
+  contents: read
+jobs:
+  sandbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo bash sandbox-trial/run.sh

@@ -1,0 +1,61 @@
+diff --git a/proxy.ts b/proxy.ts
+index a99e027..5653742 100644
+--- a/proxy.ts
++++ b/proxy.ts
+@@ -41,7 +41,8 @@ export async function startSandboxProxy(runDir: string, policy: NetworkPolicy):
+ 	if (needsMitm) {
+ 		ca = createEphemeralCa();
+ 		caCertPath = join(runDir, "ca.crt");
+-		await writeFile(caCertPath, ca.certPem, { mode: 0o644 });
++		await rm(caCertPath, { force: true });
++		await writeFile(caCertPath, ca.certPem, { mode: 0o644, flag: "wx" });
+ 	}
+ 
+ 	const hostIps = hostInterfaceIps();
+diff --git a/sandboxes.ts b/sandboxes.ts
+index 71bb7a2..3e7d377 100644
+--- a/sandboxes.ts
++++ b/sandboxes.ts
+@@ -88,6 +88,7 @@ export function buildBwrapArgs(
+ ): string[] {
+ 	const args: string[] = [
+ 		"--unshare-user",
++		"--disable-userns",
+ 		"--unshare-pid",
+ 		"--unshare-ipc",
+ 		"--unshare-uts",
+@@ -140,7 +141,7 @@ export function buildBwrapArgs(
+ 
+ 	args.push("--dir", "/home", "--bind", instance.homeDir, GUEST_HOME);
+ 	args.push("--ro-bind", instance.daemonDir, GUEST_DAEMON_FOLDER);
+-	args.push("--bind", instance.runDir, GUEST_RUN_FOLDER);
++	args.push("--ro-bind", instance.runDir, GUEST_RUN_FOLDER);
+ 
+ 	for (const mount of instance.spec.mounts) {
+ 		args.push(mount.writable ? "--bind" : "--ro-bind", mount.host, mount.guest);
+diff --git a/guest-entry.mjs b/guest-entry.mjs
+index 4fb3324..47e1d01 100644
+--- a/guest-entry.mjs
++++ b/guest-entry.mjs
+@@ -17,7 +17,11 @@ const [cmd, ...cmdArgs] = args;
+ function runChild(extraEnv) {
+ 	const env = { ...process.env, ...extraEnv };
+ 	delete env.PI_BWRAP_PROXY_SOCK;
+-	const child = spawn(cmd, cmdArgs, { stdio: "inherit", env });
++	// Its own pipes for what it writes: shared ones turn non-blocking once this process has used its proxy socket, and
++	// pi-env then stops at the first answer that fills them.
++	const child = spawn(cmd, cmdArgs, { stdio: ["inherit", "pipe", "pipe"], env });
++	child.stdout.pipe(process.stdout);
++	child.stderr.pipe(process.stderr);
+ 	const forward = (sig) => {
+ 		try {
+ 			child.kill(sig);
+@@ -29,7 +33,7 @@ function runChild(extraEnv) {
+ 	process.on("SIGINT", () => forward("SIGINT"));
+ 	process.on("SIGHUP", () => forward("SIGHUP"));
+ 	return new Promise((resolve) => {
+-		child.on("exit", (code, signal) => {
++		child.on("close", (code, signal) => {
+ 			resolve(code ?? (signal ? 128 : 1));
+ 		});
+ 		child.on("error", (err) => {
