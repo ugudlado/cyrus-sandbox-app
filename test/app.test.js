@@ -46,6 +46,35 @@ test("GET /hello returns world", async () => {
 	assert.deepEqual(await res.json(), { hello: "world" });
 });
 
+for (const [title, path, hello] of [
+	["greets a person by name", "/hello?name=Ada", "Ada"],
+	["ignores other parameters", "/hello?x=1", "world"],
+	["greets the world for an empty name", "/hello?name=", "world"],
+	["greets the world for a blank name", "/hello?name=%20", "world"],
+	["greets a name of 100 characters", `/hello?name=${"a".repeat(100)}`, "a".repeat(100)],
+	["counts the length after trimming", `/hello?name=%20${"a".repeat(100)}%20`, "a".repeat(100)],
+	["decodes and trims the name", "/hello?name=%20Ada%20L%20", "Ada L"],
+	["uses the first repeated name", "/hello?name=Ada&name=Bob", "Ada"],
+	["greets broken encoding literally", "/hello?name=%ZZ", "%ZZ"],
+]) {
+	test(`GET /hello ${title}`, async () => {
+		const res = await fetch(`${base}${path}`);
+		assert.equal(res.status, 200);
+		assert.deepEqual(await res.json(), { hello });
+	});
+}
+
+test("GET /hello refuses a name of 101 characters", async () => {
+	const res = await fetch(`${base}/hello?name=${"a".repeat(101)}`);
+	assert.equal(res.status, 400);
+	assert.deepEqual(await res.json(), { error: "name must be at most 100 characters" });
+});
+
+test("GET /helloworld with a name returns 404", async () => {
+	const res = await fetch(`${base}/helloworld?name=Ada`);
+	assert.equal(res.status, 404);
+});
+
 test("GET /version returns the version", async () => {
 	const res = await fetch(`${base}/version`);
 	assert.equal(res.status, 200);
