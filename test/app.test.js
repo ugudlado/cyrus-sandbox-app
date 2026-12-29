@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { createRequire } from "node:module";
 import { createServer } from "../src/app.js";
+
+const pkg = createRequire(import.meta.url)("../package.json");
 
 let server;
 let base;
@@ -25,6 +28,7 @@ test("GET / returns the app name", async () => {
 test("GET /health returns ok", async () => {
 	const res = await fetch(`${base}/health`);
 	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("content-type"), "application/json");
 	assert.equal((await res.json()).status, "ok");
 });
 
@@ -40,16 +44,51 @@ test("GET /ping returns pong", async () => {
 	assert.deepEqual(await res.json(), { pong: true });
 });
 
+test("GET /ping responds with JSON content-type", async () => {
+	const res = await fetch(`${base}/ping`);
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("content-type"), "application/json");
+});
+
 test("GET /hello returns world", async () => {
 	const res = await fetch(`${base}/hello`);
 	assert.equal(res.status, 200);
 	assert.deepEqual(await res.json(), { hello: "world" });
 });
 
+for (const [title, path, hello] of [
+	["greets a person by name", "/hello?name=Ada", "Ada"],
+	["ignores other parameters", "/hello?x=1", "world"],
+	["greets the world for an empty name", "/hello?name=", "world"],
+	["greets the world for a blank name", "/hello?name=%20", "world"],
+	["greets a name of 100 characters", `/hello?name=${"a".repeat(100)}`, "a".repeat(100)],
+	["counts the length after trimming", `/hello?name=%20${"a".repeat(100)}%20`, "a".repeat(100)],
+	["decodes and trims the name", "/hello?name=%20Ada%20L%20", "Ada L"],
+	["uses the first repeated name", "/hello?name=Ada&name=Bob", "Ada"],
+	["greets broken encoding literally", "/hello?name=%ZZ", "%ZZ"],
+]) {
+	test(`GET /hello ${title}`, async () => {
+		const res = await fetch(`${base}${path}`);
+		assert.equal(res.status, 200);
+		assert.deepEqual(await res.json(), { hello });
+	});
+}
+
+test("GET /hello refuses a name of 101 characters", async () => {
+	const res = await fetch(`${base}/hello?name=${"a".repeat(101)}`);
+	assert.equal(res.status, 400);
+	assert.deepEqual(await res.json(), { error: "name must be at most 100 characters" });
+});
+
+test("GET /helloworld with a name returns 404", async () => {
+	const res = await fetch(`${base}/helloworld?name=Ada`);
+	assert.equal(res.status, 404);
+});
+
 test("GET /version returns the version", async () => {
 	const res = await fetch(`${base}/version`);
 	assert.equal(res.status, 200);
-	assert.deepEqual(await res.json(), { version: "0.1.2" });
+	assert.deepEqual(await res.json(), { version: pkg.version });
 });
 
 test("GET /time returns the current UTC time", async () => {
@@ -65,7 +104,73 @@ test("GET /time returns the current UTC time", async () => {
 	assert.ok(start <= t && t <= end);
 });
 
-test("unknown path returns 404", async () => {
+test("unknown path returns 404 with a JSON error", async () => {
 	const res = await fetch(`${base}/nope`);
 	assert.equal(res.status, 404);
+	assert.equal(res.headers.get("content-type"), "application/json");
+	assert.deepEqual(await res.json(), { error: "not found" });
+});
+
+test("a query string does not change which route answers", async () => {
+	for (const path of ["/", "/health", "/ping", "/hello", "/version"]) {
+		const res = await fetch(`${base}${path}?x=1`);
+		assert.equal(res.status, 200, path);
+	}
+	const res = await fetch(`${base}/nope?x=/health`);
+	assert.equal(res.status, 404);
+});
+
+test("GET /echo sends back the text", async () => {
+	const res = await fetch(`${base}/echo?text=hi`);
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("content-type"), "application/json");
+	assert.deepEqual(await res.json(), { echo: "hi" });
+});
+
+test("GET /echo with a missing text returns 400", async () => {
+	for (const path of ["/echo", "/echo?other=1"]) {
+		const res = await fetch(`${base}${path}`);
+		assert.equal(res.status, 400);
+		assert.equal(res.headers.get("content-type"), "application/json");
+		assert.deepEqual(await res.json(), { error: "text is required" });
+	}
+});
+
+test("GET /echo with an empty text echoes it", async () => {
+	const res = await fetch(`${base}/echo?text=`);
+	assert.equal(res.status, 200);
+	assert.deepEqual(await res.json(), { echo: "" });
+});
+
+test("GET /echo with the longest allowed text echoes all of it", async () => {
+	const text = "a".repeat(1000);
+	const res = await fetch(`${base}/echo?text=${text}`);
+	assert.equal(res.status, 200);
+	assert.deepEqual(await res.json(), { echo: text });
+});
+
+test("GET /echo with a too long text returns 400", async () => {
+	const res = await fetch(`${base}/echo?text=${"a".repeat(1001)}`);
+	assert.equal(res.status, 400);
+	assert.deepEqual(await res.json(), {
+		error: "text must be at most 1000 characters",
+	});
+});
+
+test("GET /echo decodes the text", async () => {
+	const res = await fetch(`${base}/echo?text=a+b%26c%20%C3%A9`);
+	assert.equal(res.status, 200);
+	assert.deepEqual(await res.json(), { echo: "a b&c é" });
+});
+
+test("GET /echo keeps a broken encoding as it is", async () => {
+	const res = await fetch(`${base}/echo?text=%`);
+	assert.equal(res.status, 200);
+	assert.deepEqual(await res.json(), { echo: "%" });
+});
+
+test("GET /echoes is not the echo route", async () => {
+	const res = await fetch(`${base}/echoes?text=hi`);
+	assert.equal(res.status, 404);
+	assert.deepEqual(await res.json(), { error: "not found" });
 });
