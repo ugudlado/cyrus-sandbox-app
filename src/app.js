@@ -36,7 +36,7 @@ export function handle(req, res) {
 		return;
 	}
 	if (req.method === "GET" && path === "/version") {
-		res.writeHead(200, { "content-type": "application/json" });
+		res.writeHead(200, { "content-type": "application/json", "cache-control": "max-age=3600" });
 		res.end(JSON.stringify({ version }));
 		return;
 	}
