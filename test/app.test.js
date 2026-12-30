@@ -134,6 +134,92 @@ test("GET /time tells caches not to store it", async () => {
 	assert.equal(res.headers.get("cache-control"), "no-store");
 });
 
+const random = (query) => fetch(`${base}/random${query}`);
+
+test("GET /random returns a whole number in range, ends included", async () => {
+	const res = await random("?min=1&max=6");
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("content-type"), "application/json");
+	for (let i = 0; i < 200; i++) {
+		const { random: n } = await (await random("?min=1&max=6")).json();
+		assert.ok(Number.isInteger(n) && n >= 1 && n <= 6, String(n));
+	}
+});
+
+test("GET /random sees both ends of the range", async () => {
+	const seen = new Set();
+	for (let i = 0; i < 200; i++) {
+		seen.add((await (await random("?min=1&max=2")).json()).random);
+	}
+	assert.deepEqual([...seen].sort(), [1, 2]);
+});
+
+test("GET /random handles min equal to max and negative ranges", async () => {
+	assert.deepEqual(await (await random("?min=3&max=3")).json(), { random: 3 });
+	for (let i = 0; i < 50; i++) {
+		const { random: n } = await (await random("?min=-5&max=-1")).json();
+		assert.ok(Number.isInteger(n) && n >= -5 && n <= -1, String(n));
+	}
+});
+
+test("GET /random tells caches not to store it", async () => {
+	const res = await random("?min=1&max=6");
+	assert.equal(res.headers.get("cache-control"), "no-store");
+});
+
+test("GET /random answers 400 when min or max is missing", async () => {
+	for (const query of ["", "?min=1", "?max=6", "?min=abc"]) {
+		const res = await random(query);
+		assert.equal(res.status, 400, query);
+		assert.equal(res.headers.get("content-type"), "application/json");
+		assert.deepEqual(await res.json(), { error: "min and max are required" }, query);
+	}
+});
+
+test("GET /random answers 400 for values that are not whole numbers", async () => {
+	for (const value of ["abc", "1.5", "1e3", "0x10", "", "%201", "+4", "1%20"]) {
+		for (const query of [`?min=${value}&max=6`, `?min=1&max=${value}`]) {
+			const res = await random(query);
+			assert.equal(res.status, 400, query);
+			assert.deepEqual(await res.json(), { error: "min and max must be whole numbers" }, query);
+		}
+	}
+});
+
+test("GET /random answers 400 when min is greater than max", async () => {
+	const res = await random("?min=6&max=1");
+	assert.equal(res.status, 400);
+	assert.deepEqual(await res.json(), { error: "min must not be greater than max" });
+});
+
+test("GET /random answers 400 beyond 1000000000 and accepts the limits", async () => {
+	const error = { error: "min and max must be between -1000000000 and 1000000000" };
+	for (const query of [
+		"?min=1&max=1000000001",
+		"?min=-1000000001&max=1",
+		"?min=5000000000&max=1",
+		"?min=1&max=99999999999999999999",
+	]) {
+		const res = await random(query);
+		assert.equal(res.status, 400, query);
+		assert.deepEqual(await res.json(), error, query);
+	}
+	for (const query of ["?min=-1000000000&max=-1000000000", "?min=1000000000&max=1000000000", "?min=-1000000000&max=1000000000"]) {
+		const res = await random(query);
+		assert.equal(res.status, 200, query);
+		const { random: n } = await res.json();
+		assert.ok(Number.isInteger(n) && Math.abs(n) <= 1000000000, query);
+	}
+});
+
+test("GET /random only answers GET on exactly /random", async () => {
+	const post = await fetch(`${base}/random?min=1&max=6`, { method: "POST" });
+	assert.equal(post.status, 404);
+	const sub = await random("/x?min=1&max=6");
+	assert.equal(sub.status, 404);
+	assert.deepEqual(await sub.json(), { error: "not found" });
+});
+
 test("unknown path returns 404 with a JSON error", async () => {
 	const res = await fetch(`${base}/nope`);
 	assert.equal(res.status, 404);
