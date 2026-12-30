@@ -10,4 +10,6 @@ npm start    # PORT=3000 by default, prints "listening on 3000"
 
 The app's endpoints are `GET /`, `GET /health`, `GET /ping`, `GET /hello`, `GET /version`, `GET /echo` and `GET /time`.
 
+This app is only for testing and is not meant for real use.
+
 There is no CI on purpose: tests run locally and in Cyrus worktrees.
