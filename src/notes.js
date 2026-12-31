@@ -124,7 +124,12 @@ export function createNotesHandler() {
 	}
 
 	return function handleNotes(req, res) {
-		const url = new URL(req.url, "http://localhost");
+		let url;
+		try {
+			url = new URL(req.url, "http://localhost");
+		} catch {
+			return false; // unparseable target: let the app's 404 answer it
+		}
 		const match = /^\/notes(?:\/([^/]+))?$/.exec(url.pathname);
 		if (!match) return false;
 		route(req, res, url, match[1]).catch((err) => {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import net from "node:net";
 import { after, before, test } from "node:test";
 import { createServer } from "../src/app.js";
 
@@ -132,4 +133,20 @@ test("other methods give 405; other paths stay 404", async () => {
 	assert.equal((await send("POST", "/notes/abc", { title: "t" })).status, 405);
 	assert.equal((await send("GET", "/notes/a/b")).status, 404);
 	assert.equal((await send("GET", "/notesx")).status, 404);
+});
+
+test("malformed request targets get 404 and the server stays up", async () => {
+	for (const target of ["http://[", "http://[::1", "//"]) {
+		const raw = await new Promise((resolve, reject) => {
+			const sock = net.connect(server.address().port, "127.0.0.1", () =>
+				sock.write(`GET ${target} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`),
+			);
+			let data = "";
+			sock.on("data", (d) => (data += d));
+			sock.on("end", () => resolve(data));
+			sock.on("error", reject);
+		});
+		assert.match(raw, /^HTTP\/1\.1 404/);
+	}
+	assert.equal((await send("GET", "/health")).status, 200);
 });
