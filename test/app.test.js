@@ -134,6 +134,24 @@ test("GET /time tells caches not to store it", async () => {
 	assert.equal(res.headers.get("cache-control"), "no-store");
 });
 
+test("GET /uptime returns the uptime in whole seconds", async () => {
+	const before = Math.floor(process.uptime());
+	const res = await fetch(`${base}/uptime`);
+	const after = process.uptime();
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("content-type"), "application/json");
+	const body = await res.json();
+	assert.deepEqual(Object.keys(body), ["uptime"]);
+	assert.equal(Number.isInteger(body.uptime), true);
+	assert.ok(before <= body.uptime && body.uptime <= after);
+});
+
+test("GET /uptime tells caches not to store it", async () => {
+	const res = await fetch(`${base}/uptime`);
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("cache-control"), "no-store");
+});
+
 test("unknown path returns 404 with a JSON error", async () => {
 	const res = await fetch(`${base}/nope`);
 	assert.equal(res.status, 404);
@@ -142,7 +160,7 @@ test("unknown path returns 404 with a JSON error", async () => {
 });
 
 test("a query string does not change which route answers", async () => {
-	for (const path of ["/", "/health", "/ping", "/hello", "/version"]) {
+	for (const path of ["/", "/health", "/ping", "/hello", "/version", "/uptime"]) {
 		const res = await fetch(`${base}${path}?x=1`);
 		assert.equal(res.status, 200, path);
 	}
