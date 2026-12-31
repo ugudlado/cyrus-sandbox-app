@@ -1,6 +1,9 @@
 import http from "node:http";
+import { createNotesHandler } from "./notes.js";
 
-export function handle(req, res) {
+const defaultNotes = createNotesHandler();
+
+export function handle(req, res, notes = defaultNotes) {
 	if (req.method === "GET" && req.url === "/") {
 		res.writeHead(200, { "content-type": "application/json" });
 		res.end(JSON.stringify({ name: "cyrus-sandbox-app" }));
@@ -26,10 +29,12 @@ export function handle(req, res) {
 		res.end(JSON.stringify({ version: "0.1.2" }));
 		return;
 	}
+	if (notes(req, res)) return;
 	res.writeHead(404, { "content-type": "application/json" });
 	res.end(JSON.stringify({ error: "not found" }));
 }
 
 export function createServer() {
-	return http.createServer(handle);
+	const notes = createNotesHandler();
+	return http.createServer((req, res) => handle(req, res, notes));
 }
