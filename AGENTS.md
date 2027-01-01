@@ -24,7 +24,7 @@ There is no CI on purpose, so run `npm test` and `npm run lint` before finishing
 - `src/server.js`: entry point. Reads `PORT` and logs `listening on <port>`.
 - `test/app.test.js`: `node:test` and `node:assert/strict`. Starts a real server on port 0 in `before`, closes it in `after`, and calls it with `fetch`.
 - `eslint.config.js`: flat config with `js.configs.recommended` and node globals.
-- `node_modules/` and `.claude/` are gitignored.
+- `node_modules/`, `.claude/` and `.tmp/` are gitignored. Worktrees go in `.tmp/worktrees/<slug>`; ESLint skips `.tmp/`.
 
 ## Conventions
 
